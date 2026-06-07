@@ -126,15 +126,13 @@ This will:
 
 ## Results
 
-*Results will be populated after training.*
-
 | Metric    | SimpleCNN | ResNet18 |
 |-----------|-----------|----------|
-| Accuracy  | —         | —        |
-| Precision | —         | —        |
-| Recall    | —         | —        |
-| F1-Score  | —         | —        |
-| AUC-ROC   | —         | —        |
+| Accuracy  | 76.6%     | 87.5%    |
+| Precision | 74.3%     | 83.6%    |
+| Recall    | 95.6%     | 99.5%    |
+| F1-Score  | 83.6%     | 90.9%    |
+| AUC-ROC   | 0.883     | 0.972    |
 
 ## Technical Details
 
