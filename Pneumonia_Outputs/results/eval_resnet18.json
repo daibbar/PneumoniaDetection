@@ -1,0 +1,18 @@
+{
+  "accuracy": 0.875,
+  "precision": 0.8362068965517241,
+  "recall": 0.9948717948717949,
+  "f1_score": 0.9086651053864169,
+  "auc_roc": 0.9715811965811966,
+  "confusion_matrix": [
+    [
+      158,
+      76
+    ],
+    [
+      2,
+      388
+    ]
+  ],
+  "classification_report": "              precision    recall  f1-score   support\n\n      NORMAL       0.99      0.68      0.80       234\n   PNEUMONIA       0.84      0.99      0.91       390\n\n    accuracy                           0.88       624\n   macro avg       0.91      0.84      0.86       624\nweighted avg       0.89      0.88      0.87       624\n"
+}
