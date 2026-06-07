@@ -31,32 +31,14 @@ The [Chest X-Ray Images (Pneumonia)](https://www.kaggle.com/datasets/paultimothy
 ## Project Structure
 
 ```
-ML/
-├── dataSet/
-│   └── chest_xray/
-│       ├── train/           # Training images
-│       │   ├── NORMAL/
-│       │   └── PNEUMONIA/
-│       ├── val/             # Original validation (16 images)
-│       │   ├── NORMAL/
-│       │   └── PNEUMONIA/
-│       └── test/            # Test images
-│           ├── NORMAL/
-│           └── PNEUMONIA/
-├── src/
-│   ├── __init__.py          # Package initialiser
-│   ├── config.py            # Central configuration
-│   ├── dataset.py           # Data loading and preprocessing
-│   ├── models.py            # Model architectures
-│   ├── train.py             # Training pipeline
-│   ├── evaluate.py          # Model evaluation
-│   ├── visualize.py         # Plotting functions
-│   └── utils.py             # Utility functions
-├── outputs/
-│   ├── models/              # Saved model checkpoints
-│   ├── plots/               # Generated visualisations
-│   └── results/             # Evaluation results (JSON)
-├── requirements.txt
+PneumoniaDetection/
+├── project/
+│   ├── src/                 # Python source code (train, evaluate, etc.)
+│   ├── notebooks/           # Jupyter notebooks for training & exploration
+│   ├── Pneumonia_Outputs/   # Saved models, plots, and JSON results
+│   └── requirements.txt     # Python dependencies
+├── presentation/            # Beamer LaTeX presentation & PDF
+├── rapport/                 # LaTeX project report & PDF
 └── README.md
 ```
 
@@ -65,7 +47,7 @@ ML/
 ### 1. Clone and navigate to the project
 
 ```bash
-cd /path/to/ML
+cd /path/to/PneumoniaDetection/project
 ```
 
 ### 2. Create a virtual environment (recommended)
@@ -81,9 +63,7 @@ source venv/bin/activate   # Linux/macOS
 pip install -r requirements.txt
 ```
 
-### 4. Verify the dataset
-
-Ensure `dataSet/chest_xray/` exists with the directory structure shown above.
+Ensure `dataSet/chest_xray/` is placed inside the `project/` directory before training.
 
 ## Training
 
@@ -108,21 +88,21 @@ python -m src.train --model simple_cnn --epochs 25 --batch_size 32 --lr 1e-4
 | `--batch_size` | `32`        | Batch size                     |
 | `--lr`         | `1e-4`      | Learning rate                  |
 
-The best model checkpoint is saved to `outputs/models/`.
+The best model checkpoint is saved to `Pneumonia_Outputs/models/`.
 
 ## Evaluation
 
 Evaluate a trained model on the test set:
 
 ```bash
-python -m src.evaluate --model_path outputs/models/best_resnet18.pth --model_type resnet18
+python -m src.evaluate --model_path Pneumonia_Outputs/models/best_resnet18.pth --model_type resnet18
 ```
 
 This will:
 - Print accuracy, precision, recall, F1-score, and AUC-ROC
 - Generate a confusion matrix plot
 - Generate an ROC curve plot
-- Save results to `outputs/results/`
+- Save results to `Pneumonia_Outputs/results/`
 
 ## Results
 
