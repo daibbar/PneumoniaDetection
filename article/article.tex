@@ -1,0 +1,209 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+% --- Encodage et Langue ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+% --- Mise en page ---
+\usepackage[margin=2cm]{geometry}
+\usepackage{titlesec}
+\usepackage{abstract}
+\usepackage{indentfirst}
+
+% --- Graphiques et Tableaux ---
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{array}
+
+% --- Mathématiques ---
+\usepackage{amsmath, amssymb}
+
+% --- Hyperliens ---
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
+
+% --- Configuration des titres ---
+\titleformat{\section}{\large\bfseries\uppercase}{\thesection.}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{1em}{}
+
+% --- Informations du document ---
+\title{\Large\bfseries Détection Automatisée de Pneumonie à partir de Radiographies Thoraciques par Apprentissage Profond}
+
+\author{
+    \textbf{Daibbar Mohamed} \\
+    \textit{Filière Ingénierie Informatique et Data (IID1)} \\
+    \textit{École Nationale des Sciences Appliquées de Khouribga} \\
+    \textit{Université Sultan Moulay Slimane} \\
+    Sous la supervision du Prof. \textbf{Yazid Safiny}
+}
+
+\date{Juin 2026}
+
+% Chemin des figures
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+La pneumonie reste l'une des principales causes de mortalité infantile à l'échelle mondiale. Le diagnostic précoce repose principalement sur l'analyse de radiographies thoraciques, une tâche qui exige une expertise spécialisée souvent indisponible dans de nombreuses régions. Dans cet article, nous proposons une approche automatisée basée sur l'apprentissage profond pour classifier les radiographies thoraciques en deux catégories : Normal et Pneumonie. Nous avons implémenté, entraîné et comparé deux architectures de réseaux de neurones convolutifs : un modèle personnalisé (SimpleCNN) entraîné depuis zéro, et un modèle de transfert d'apprentissage basé sur ResNet18. L'évaluation sur un jeu de données public de 5\,856 images montre que l'approche par transfert d'apprentissage surpasse nettement le modèle classique, atteignant une exactitude de 87,5\% et un score F1 de 90,9\%, avec un taux de rappel critique de 99,5\%. Ces résultats démontrent l'efficacité de la réutilisation de caractéristiques pré-entraînées pour compenser la taille limitée des jeux de données médicaux, offrant ainsi une piste prometteuse pour l'aide au diagnostic clinique.
+\end{abstract}
+
+\textbf{Mots-clés} --- Apprentissage Profond, Réseaux de Neurones Convolutifs (CNN), Radiographie Thoracique, Pneumonie, Transfert d'Apprentissage.
+
+% ====================================================================
+\section{Introduction}
+% ====================================================================
+La pneumonie est une infection respiratoire aiguë qui affecte les poumons. Selon l'Organisation Mondiale de la Santé (OMS), elle est responsable d'environ 15\% des décès chez les enfants de moins de cinq ans. La radiographie thoracique est l'examen de référence clinique pour poser le diagnostic. Cependant, son interprétation correcte nécessite l'intervention de radiologues qualifiés, une ressource humaine qui manque cruellement dans de nombreux pays en développement. L'automatisation du diagnostic radiologique constitue donc un enjeu de santé publique majeur.
+
+Ces dernières années, l'apprentissage profond (\textit{deep learning}) a révolutionné le domaine de la vision par ordinateur, notamment dans les applications médicales \cite{litjens2017survey}. Les réseaux de neurones convolutifs (CNN) ont montré une capacité remarquable à extraire des caractéristiques visuelles complexes à partir d'images médicales, souvent avec des performances comparables ou supérieures à celles des experts humains \cite{rajpurkar2017chexnet}.
+
+L'objectif de ce travail est de développer et de comparer deux modèles d'apprentissage profond pour la détection binaire de la pneumonie : un CNN construit de zéro (SimpleCNN) et un modèle issu du transfert d'apprentissage (ResNet18). L'article est structuré comme suit : la section 2 présente l'état de l'art, la section 3 détaille la méthodologie proposée, la section 4 expose les expérimentations et les résultats, qui sont ensuite discutés dans la section 5, avant de conclure.
+
+% ====================================================================
+\section{État de l'art}
+% ====================================================================
+L'utilisation de l'intelligence artificielle en imagerie médicale a connu une forte croissance avec l'avènement des architectures CNN profondes telles que AlexNet, VGGNet et ResNet. 
+
+Dans le domaine spécifique de l'analyse pulmonaire, Rajpurkar et al. \cite{rajpurkar2017chexnet} ont développé CheXNet, un algorithme basé sur DenseNet-121 capable de détecter 14 pathologies pulmonaires différentes avec un niveau de performance atteignant celui des radiologues praticiens. 
+
+Face au défi de la rareté des données médicales annotées, le transfert d'apprentissage est devenu une approche standard. Kermany et al. \cite{kermany2018identifying} ont illustré cette efficacité en utilisant le modèle Inception V3, pré-entraîné sur ImageNet, pour classer des radiographies thoraciques pédiatriques avec une exactitude de 92,8\%. C'est d'ailleurs ce même jeu de données qui sert de base à notre étude. 
+
+Plus récemment, des approches par ensemble \cite{chouhan2020novel} combinant plusieurs architectures ont permis de dépasser les 96\% d'exactitude. Notre étude se positionne dans une démarche analytique et comparative pour comprendre l'apport réel du transfert d'apprentissage face à un CNN basique sur un problème médical asymétrique.
+
+% ====================================================================
+\section{Méthodologie et Approche Proposée}
+% ====================================================================
+
+\subsection{Jeu de données}
+L'étude est réalisée sur le jeu de données public "Chest X-Ray Images (Pneumonia)" \cite{kermany2018identifying}. Ce dataset comprend 5\,856 radiographies thoraciques réparties en deux classes : Normal (poumons sains) et Pneumonie (présence d'infection virale ou bactérienne).
+L'ensemble d'apprentissage initial présente un fort déséquilibre : environ 74\% des images (3\,875) appartiennent à la classe Pneumonie contre seulement 26\% (1\,341) pour la classe Normale. L'ensemble de test, gardé strictement séparé, compte 624 images (234 Normales et 390 Pneumonies).
+
+\subsection{Prétraitement et Augmentation}
+Les images brutes varient grandement en résolution et en contraste. Pour standardiser les entrées :
+\begin{itemize}
+    \item Les images sont redimensionnées à $224 \times 224$ pixels.
+    \item Elles sont converties au format RGB (3 canaux).
+    \item Une normalisation statistique est appliquée selon les standards ImageNet ($\mu = [0.485, 0.456, 0.406]$ et $\sigma = [0.229, 0.224, 0.225]$).
+\end{itemize}
+Pour atténuer le risque de sur-apprentissage (\textit{overfitting}) inhérent à la taille limitée du jeu de données, une politique d'augmentation de données est appliquée uniquement lors de l'apprentissage (retournement horizontal aléatoire, rotation de $\pm 10^\circ$, et de légères translations affines).
+
+\subsection{Architectures des Modèles}
+Deux approches ont été implémentées et comparées :
+
+\textbf{1. SimpleCNN (Baseline)} : Un modèle personnalisé léger (environ 1,7 million de paramètres) conçu à partir de zéro. Il se compose de trois blocs convolutifs successifs. Chaque bloc inclut une couche \texttt{Conv2D} (noyau $3 \times 3$), suivie d'une \textit{Batch Normalization}, d'une fonction d'activation \texttt{ReLU} et d'un \textit{MaxPooling} ($2 \times 2$). Un \textit{Adaptive Average Pooling} relie ces blocs à une couche dense finale, régularisée par un \textit{Dropout} (0.5).
+
+\textbf{2. ResNet18 (Transfer Learning)} : Le réseau résiduel ResNet18 \cite{he2016deep}, reconnu pour sa capacité à surmonter la disparition du gradient grâce à ses connexions résiduelles (\textit{skip connections}), a été chargé avec les poids pré-entraînés sur ImageNet. Sa couche de classification finale a été remplacée par un seul neurone adapté à notre classification binaire.
+
+\subsection{Configuration d'Entraînement}
+Le déséquilibre de classes a été géré algorithmiquement via la fonction de coût \texttt{BCEWithLogitsLoss}, en appliquant un poids (\texttt{pos\_weight} $\approx 0.346$) à la classe majoritaire pour pénaliser plus fortement les erreurs sur la classe minoritaire. 
+Les modèles ont été entraînés avec l'optimiseur Adam, un taux d'apprentissage de $10^{-4}$ (pour ResNet18) et $10^{-3}$ (pour SimpleCNN), sur 25 époques maximum, couplé à un \textit{Early Stopping} pour sauvegarder les meilleurs poids.
+
+% ====================================================================
+\section{Expérimentations et Résultats}
+% ====================================================================
+
+Les modèles ont été évalués sur le jeu de test indépendant (624 images) à l'aide de cinq métriques standards de classification binaire : Exactitude (Accuracy), Précision, Rappel (Recall/Sensibilité), Score F1, et l'Aire Sous la Courbe (AUC-ROC).
+
+Le Tableau \ref{tab:results} résume les performances obtenues.
+
+\begin{table}[h]
+\centering
+\caption{Comparaison des performances des modèles sur l'ensemble de test.}
+\label{tab:results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Métrique} & \textbf{SimpleCNN} & \textbf{ResNet18} & \textbf{Évolution} \\
+\midrule
+Accuracy   & 76,60\% & \textbf{87,50\%} & +10,9\% \\
+Precision  & 74,30\% & \textbf{83,62\%} & +9,3\% \\
+Recall     & 95,64\% & \textbf{99,49\%} & +3,8\% \\
+F1-Score   & 83,63\% & \textbf{90,87\%} & +7,2\% \\
+AUC-ROC    & 0,883   & \textbf{0,972}   & +0,089 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/training_resnet18.png}
+    \caption{Courbes de perte (loss) et d'exactitude (accuracy) pour le modèle ResNet18 durant l'entraînement.}
+    \label{fig:train_resnet}
+\end{figure}
+
+Les résultats démontrent la supériorité systématique de l'approche par transfert d'apprentissage. Le modèle ResNet18 atteint une exactitude de 87,5\% contre 76,6\% pour le modèle SimpleCNN. 
+
+La Figure \ref{fig:train_resnet} illustre la convergence du modèle ResNet18, démontrant un apprentissage stable et une généralisation rapide sur l'ensemble de validation.
+
+Les courbes ROC (Figure \ref{fig:roc_curves}) confirment la capacité supérieure du ResNet18 à séparer les deux classes, avec une AUC de 0,972, une valeur proche de la perfection dans ce contexte clinique.
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{0.48\columnwidth}
+        \includegraphics[width=\linewidth]{figures/roc_simple_cnn.png}
+        \caption{SimpleCNN}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.48\columnwidth}
+        \includegraphics[width=\linewidth]{figures/roc_resnet18.png}
+        \caption{ResNet18}
+    \end{subfigure}
+    \caption{Comparaison des courbes ROC des deux modèles étudiés.}
+    \label{fig:roc_curves}
+\end{figure}
+
+% ====================================================================
+\section{Discussion}
+% ====================================================================
+L'analyse des résultats met en évidence plusieurs observations majeures justifiant l'adoption du transfert d'apprentissage pour l'imagerie médicale.
+
+Premièrement, le **rappel (Sensibilité)** de ResNet18 atteint 99,49\%. Dans un contexte de diagnostic médical, cette métrique est la plus critique : elle signifie que le système manque moins de 1\% des cas réels de pneumonie (faux négatifs). L'identification erronée d'un patient malade comme étant sain pourrait entraîner une absence de traitement fatal. Le modèle a donc rempli sa mission prioritaire de sécurité clinique.
+
+Cependant, on observe que la **précision** reste la métrique la plus faible pour les deux modèles (83,6\% pour ResNet18). L'analyse de la matrice de confusion de ResNet18 (Figure \ref{fig:cm_resnet}) explique ce phénomène : le modèle prédit correctement la quasi-totalité des pneumonies, mais a tendance à classer à tort un certain nombre de radiographies saines comme étant pathologiques (faux positifs). Bien que cela génère des examens complémentaires inutiles, ce compromis est médicalement préférable à un taux élevé de faux négatifs.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\columnwidth]{figures/confusion_resnet18.png}
+    \caption{Matrice de confusion du ResNet18. Le modèle privilégie un faible taux de faux négatifs (2 erreurs) au détriment des faux positifs (76 erreurs).}
+    \label{fig:cm_resnet}
+\end{figure}
+
+Le gain de +10,9\% en exactitude et de +7,2\% en score F1 entre SimpleCNN et ResNet18 démontre concrètement que les filtres extracteurs de caractéristiques visuelles (bords, textures), préalablement appris sur ImageNet, sont extrêmement pertinents même pour des images radiologiques très spécifiques. Le SimpleCNN, en l'absence de ce pré-entraînement, peine à extraire suffisamment d'informations de bas niveau avec seulement 5\,216 images.
+
+% ====================================================================
+\section{Conclusion}
+% ====================================================================
+Dans cet article, nous avons abordé le problème crucial du diagnostic automatisé de la pneumonie à l'aide de techniques d'apprentissage profond. Nous avons implémenté un pipeline de bout-en-bout, géré le déséquilibre de classes et comparé un réseau convolutif classique (SimpleCNN) avec une approche par transfert d'apprentissage (ResNet18). 
+
+Les résultats expérimentaux prouvent que le transfert d'apprentissage est la méthode la plus fiable face au manque de données médicales massives. Le modèle ResNet18 a prouvé sa robustesse clinique avec une AUC de 0,972 et un taux de rappel (sensibilité) de 99,49\%, ce qui garantit la détection de l'écrasante majorité des patients atteints.
+
+En guise de perspectives, nos travaux futurs pourraient s'orienter vers la classification multiclasses pour distinguer la pneumonie d'origine virale de la pneumonie bactérienne. L'intégration de méthodes d'interprétabilité visuelle telles que le Grad-CAM permettrait également aux professionnels de la santé de comprendre quelles zones des poumons le modèle observe pour rendre son verdict, renforçant ainsi la confiance clinique envers ces systèmes d'intelligence artificielle.
+
+% ====================================================================
+\begin{thebibliography}{9}
+% ====================================================================
+
+\bibitem{litjens2017survey}
+G. Litjens et al., \textit{« A survey on deep learning in medical image analysis »}, Medical Image Analysis, vol. 42, pp. 60-88, 2017.
+
+\bibitem{rajpurkar2017chexnet}
+P. Rajpurkar et al., \textit{« CheXNet: Radiologist-Level Pneumonia Detection on Chest X-Rays with Deep Learning »}, arXiv preprint arXiv:1711.05225, 2017.
+
+\bibitem{kermany2018identifying}
+D. S. Kermany et al., \textit{« Identifying Medical Diagnoses and Treatable Diseases by Image-Based Deep Learning »}, Cell, vol. 172, no. 5, pp. 1122-1131, 2018.
+
+\bibitem{he2016deep}
+K. He, X. Zhang, S. Ren, et J. Sun, \textit{« Deep Residual Learning for Image Recognition »}, in Proceedings of the IEEE conference on computer vision and pattern recognition, 2016, pp. 770-778.
+
+\bibitem{chouhan2020novel}
+V. Chouhan et al., \textit{« A Novel Transfer Learning Based Approach for Pneumonia Detection in Chest X-ray Images »}, Applied Soft Computing, vol. 98, p. 106732, 2020.
+
+\end{thebibliography}
+
+\end{document}
